@@ -630,6 +630,27 @@ def launch(args: list[str], workdir: Path) -> None:
 
 
 # --------------------------------------------------------------------------
+# Оформление окна
+# --------------------------------------------------------------------------
+BG = "#12161a"  # фон окна
+PANEL = "#1b2127"  # панель заголовка
+PANEL_2 = "#232b33"  # поля, кнопки, список
+ROW = "#1e252b"  # каждая вторая строка списка
+BORDER = "#333d47"
+FG = "#e8edf2"  # основной текст
+MUTED = "#93a1b0"  # подписи
+ACCENT = "#f0a02a"  # оранжевый акцент SCUM
+ACCENT_HOVER = "#ffb955"
+ACCENT_PRESS = "#cc8418"
+ACCENT_TEXT = "#14181c"
+OK_GREEN = "#5ccf7a"
+WARN_ORANGE = "#ffb020"
+
+UI_FONT = ("Segoe UI", 10)
+MONO_FONT = ("Consolas", 9)
+
+
+# --------------------------------------------------------------------------
 # GUI
 # --------------------------------------------------------------------------
 def human_size(num: int) -> str:
@@ -659,20 +680,18 @@ class LauncherApp:  # pragma: no cover - needs a display
         }
 
         root.title(f"{APP_NAME} {APP_VERSION}")
-        root.geometry("900x640")
-        root.minsize(820, 560)
-
-        style = ttk.Style()
+        root.geometry("980x700")
+        root.minsize(880, 620)
         try:
-            style.theme_use("clam")
+            root.configure(bg=BG)
         except tk.TclError:
             pass
-        style.configure("Hint.TLabel", foreground="#666666")
-        style.configure("Warn.TLabel", foreground="#b34700")
-        style.configure("Ok.TLabel", foreground="#1e7a1e")
+
+        self._setup_style()
+        self._build_header()
 
         self.notebook = ttk.Notebook(root)
-        self.notebook.pack(fill="both", expand=True, padx=10, pady=(10, 0))
+        self.notebook.pack(fill="both", expand=True, padx=14, pady=(12, 0))
 
         self.views: dict[str, dict] = {}
         self._build_profile_tab("client", "Клиент (игра)")
@@ -680,13 +699,228 @@ class LauncherApp:  # pragma: no cover - needs a display
         self._build_settings_tab()
 
         log_frame = ttk.LabelFrame(root, text="Сообщения")
-        log_frame.pack(fill="both", padx=10, pady=8)
-        self.log = tk.Text(log_frame, height=6, wrap="word", state="disabled")
-        self.log.pack(fill="both", expand=True, padx=6, pady=6)
+        log_frame.pack(fill="both", padx=14, pady=(8, 12))
+        self.log = tk.Text(
+            log_frame,
+            height=6,
+            wrap="word",
+            state="disabled",
+            bg=PANEL_2,
+            fg=FG,
+            insertbackground=FG,
+            selectbackground=BORDER,
+            relief="flat",
+            borderwidth=0,
+            highlightthickness=0,
+            font=MONO_FONT,
+            padx=8,
+            pady=6,
+        )
+        self.log.pack(fill="both", expand=True, padx=8, pady=8)
 
         self._autodetect(silent=True)
         self.refresh("client")
         self.refresh("server")
+
+    # -- оформление ------------------------------------------------------
+    def _setup_style(self) -> None:
+        ttk = self.ttk
+        style = ttk.Style()
+        try:
+            style.theme_use("clam")
+        except self.tk.TclError:
+            pass
+
+        base = (UI_FONT[0], UI_FONT[1])
+        bold = (UI_FONT[0], UI_FONT[1], "bold")
+        small = (UI_FONT[0], UI_FONT[1] - 1)
+
+        try:
+            style.configure(".", background=BG, foreground=FG, font=base)
+            style.configure("TFrame", background=BG)
+            style.configure("TLabel", background=BG, foreground=FG)
+            style.configure("Header.TLabel", background=BG, foreground=FG, font=(UI_FONT[0], 17, "bold"))
+            style.configure("Sub.TLabel", background=BG, foreground=MUTED, font=small)
+            style.configure("Hint.TLabel", background=BG, foreground=MUTED, font=small)
+            style.configure("Warn.TLabel", background=BG, foreground=WARN_ORANGE, font=small)
+            style.configure("Ok.TLabel", background=BG, foreground=OK_GREEN, font=small)
+
+            style.configure(
+                "TButton",
+                background=PANEL_2,
+                foreground=FG,
+                font=base,
+                padding=(12, 6),
+                borderwidth=0,
+                relief="flat",
+                focusthickness=0,
+            )
+            style.map(
+                "TButton",
+                background=[("pressed", "#41505d"), ("active", "#33404b"), ("disabled", PANEL)],
+                foreground=[("disabled", MUTED)],
+                lightcolor=[("pressed", "#41505d"), ("active", "#33404b")],
+                darkcolor=[("pressed", "#41505d"), ("active", "#33404b")],
+            )
+            style.configure(
+                "Accent.TButton",
+                background=ACCENT,
+                foreground=ACCENT_TEXT,
+                font=bold,
+                padding=(20, 9),
+            )
+            style.map(
+                "Accent.TButton",
+                background=[("pressed", ACCENT_PRESS), ("active", ACCENT_HOVER)],
+                foreground=[("disabled", "#6b6255")],
+                lightcolor=[("pressed", ACCENT_PRESS), ("active", ACCENT_HOVER)],
+                darkcolor=[("pressed", ACCENT_PRESS), ("active", ACCENT_HOVER)],
+            )
+
+            style.configure("TNotebook", background=BG, borderwidth=0, tabmargins=(0, 6, 0, 0))
+            style.configure(
+                "TNotebook.Tab",
+                background=PANEL,
+                foreground=MUTED,
+                font=base,
+                padding=(20, 9),
+                borderwidth=0,
+            )
+            style.map(
+                "TNotebook.Tab",
+                background=[("selected", PANEL_2), ("active", "#2a333c")],
+                foreground=[("selected", ACCENT)],
+                lightcolor=[("selected", PANEL_2)],
+                darkcolor=[("selected", PANEL_2)],
+            )
+
+            style.configure(
+                "TLabelframe",
+                background=BG,
+                bordercolor=BORDER,
+                borderwidth=1,
+                relief="solid",
+                padding=2,
+            )
+            style.configure("TLabelframe.Label", background=BG, foreground=ACCENT, font=bold)
+
+            style.configure(
+                "Treeview",
+                background=PANEL_2,
+                fieldbackground=PANEL_2,
+                foreground=FG,
+                rowheight=26,
+                borderwidth=0,
+                font=base,
+            )
+            style.map(
+                "Treeview",
+                background=[("selected", "#33404b")],
+                foreground=[("selected", FG)],
+            )
+            style.configure(
+                "Treeview.Heading",
+                background=PANEL,
+                foreground=MUTED,
+                font=bold,
+                relief="flat",
+                padding=(6, 6),
+            )
+            style.map("Treeview.Heading", background=[("active", "#2a333c")])
+
+            style.configure(
+                "TEntry",
+                fieldbackground=PANEL_2,
+                foreground=FG,
+                insertcolor=FG,
+                bordercolor=BORDER,
+                padding=(6, 5),
+            )
+            style.map("TEntry", bordercolor=[("focus", ACCENT)])
+
+            style.configure(
+                "TCombobox",
+                fieldbackground=PANEL_2,
+                background=PANEL_2,
+                foreground=FG,
+                arrowcolor=ACCENT,
+                bordercolor=BORDER,
+                padding=(6, 5),
+            )
+            style.map(
+                "TCombobox",
+                fieldbackground=[("readonly", PANEL_2), ("!disabled", PANEL_2)],
+                foreground=[("readonly", FG)],
+                selectbackground=[("readonly", PANEL_2)],
+                selectforeground=[("readonly", FG)],
+                bordercolor=[("focus", ACCENT)],
+            )
+
+            style.configure("TCheckbutton", background=BG, foreground=FG, font=base)
+            style.map(
+                "TCheckbutton",
+                background=[("active", BG)],
+                indicatorcolor=[("selected", ACCENT), ("!selected", PANEL_2)],
+                foreground=[("disabled", MUTED)],
+            )
+
+            style.configure(
+                "Horizontal.TProgressbar",
+                troughcolor=PANEL_2,
+                background=ACCENT,
+                bordercolor=PANEL_2,
+                lightcolor=ACCENT,
+                darkcolor=ACCENT,
+                thickness=8,
+            )
+            style.configure(
+                "Vertical.TScrollbar",
+                background=BORDER,
+                troughcolor=BG,
+                bordercolor=BG,
+                arrowcolor=MUTED,
+                borderwidth=0,
+            )
+            style.map("Vertical.TScrollbar", background=[("active", "#46545f")])
+        except self.tk.TclError:
+            pass
+
+    def _paint_window(self, win) -> None:
+        try:
+            win.configure(bg=BG)
+        except self.tk.TclError:
+            pass
+
+    def _build_header(self) -> None:
+        tk = self.tk
+        head = tk.Frame(self.window, bg=BG)
+        head.pack(fill="x", padx=14, pady=(12, 0))
+        left = tk.Frame(head, bg=BG)
+        left.pack(side="left")
+        tk.Label(
+            left,
+            text=APP_NAME,
+            bg=BG,
+            fg=FG,
+            font=(UI_FONT[0], 17, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            left,
+            text="Моды для игры и сервера — один набор на запуск",
+            bg=BG,
+            fg=MUTED,
+            font=(UI_FONT[0], 9),
+        ).pack(anchor="w")
+        tk.Label(
+            head,
+            text=f" версия {APP_VERSION} ",
+            bg=PANEL_2,
+            fg=ACCENT,
+            font=(UI_FONT[0], 9, "bold"),
+            padx=6,
+            pady=3,
+        ).pack(side="right")
+        tk.Frame(self.window, bg=ACCENT, height=2).pack(fill="x", padx=14, pady=(10, 0))
 
     # -- helpers ---------------------------------------------------------
     def write_log(self, text: str) -> None:
@@ -766,6 +1000,8 @@ class LauncherApp:  # pragma: no cover - needs a display
         tree.column("on", width=55, anchor="center", stretch=False)
         tree.column("files", width=85, anchor="center", stretch=False)
         tree.column("size", width=90, anchor="e", stretch=False)
+        tree.tag_configure("even", background=ROW)
+        tree.tag_configure("odd", background=PANEL_2)
         tree.pack(side="left", fill="both", expand=True, padx=(6, 0), pady=6)
 
         scroll = ttk.Scrollbar(list_frame, orient="vertical", command=tree.yview)
@@ -828,7 +1064,8 @@ class LauncherApp:  # pragma: no cover - needs a display
 
         launch_btn = ttk.Button(
             start,
-            text="Запустить игру" if kind == "client" else "Запустить сервер",
+            text="▶  Запустить игру" if kind == "client" else "▶  Запустить сервер",
+            style="Accent.TButton",
             command=lambda: self._launch(kind),
         )
         launch_btn.pack(side="right", padx=8, pady=8)
@@ -1035,8 +1272,9 @@ class LauncherApp:  # pragma: no cover - needs a display
         tk, ttk = self.tk, self.ttk
         win = tk.Toplevel(self.root)
         win.title("Скачать мод по ссылке")
-        win.geometry("640x260")
+        win.geometry("640x300")
         win.transient(self.root)
+        self._paint_window(win)
 
         frame = ttk.Frame(win, padding=12)
         frame.pack(fill="both", expand=True)
@@ -1201,14 +1439,30 @@ class LauncherApp:  # pragma: no cover - needs a display
         tk, ttk = self.tk, self.ttk
         win = tk.Toplevel(self.root)
         win.title("Обновления модов")
-        win.geometry("700x460")
+        win.geometry("720x480")
         win.transient(self.root)
+        self._paint_window(win)
 
         frame = ttk.Frame(win, padding=12)
         frame.pack(fill="both", expand=True)
         status = ttk.Label(frame, text="Проверяю ссылки…")
         status.pack(anchor="w")
-        body = tk.Text(frame, height=14, wrap="word", state="disabled")
+        body = tk.Text(
+            frame,
+            height=14,
+            wrap="word",
+            state="disabled",
+            bg=PANEL_2,
+            fg=FG,
+            insertbackground=FG,
+            selectbackground=BORDER,
+            relief="flat",
+            borderwidth=0,
+            highlightthickness=0,
+            font=MONO_FONT,
+            padx=8,
+            pady=6,
+        )
         body.pack(fill="both", expand=True, pady=(8, 6))
         bar = ttk.Progressbar(frame, mode="determinate", maximum=100)
         bar.pack(fill="x")
@@ -1536,7 +1790,7 @@ class LauncherApp:  # pragma: no cover - needs a display
         names = {m.name for m in self.mods[kind]}
         self.enabled[kind] &= names
         tree.delete(*tree.get_children())
-        for mod in self.mods[kind]:
+        for index, mod in enumerate(self.mods[kind]):
             total = 0
             for f in mod.files:
                 try:
@@ -1549,6 +1803,7 @@ class LauncherApp:  # pragma: no cover - needs a display
                 "end",
                 text=mod.name,
                 values=(on, len(mod.files), human_size(total)),
+                tags=("even" if index % 2 else "odd",),
             )
         self._update_status(kind)
 
